@@ -1,5 +1,6 @@
 #include <stdio.h>
 #include <stdlib.h>
+#include <time.h>
 
 #define SIZE 15
 
@@ -129,18 +130,109 @@ int evaluateMove(int row, int col)
 
     return score;
 }
+// HARD 난이도 연속된 돌 분석
+int patternScore(int row, int col, int player)
+{
+    int dr[4] = {0, 1, 1, 1};
+    int dc[4] = {1, 0, 1, -1};
 
+    int i, r, c;
+    int count, open;
+    int score = 0;
+
+    for (i = 0; i < 4; i++)
+    {
+        count = 1;
+        open = 0;
+
+        r = row + dr[i];
+        c = col + dc[i];
+
+        while (r >= 0 && r < SIZE &&
+               c >= 0 && c < SIZE &&
+               board[r][c] == player)
+        {
+            count++;
+            r += dr[i];
+            c += dc[i];
+        }
+
+        if (r >= 0 && r < SIZE &&
+            c >= 0 && c < SIZE &&
+            board[r][c] == 0)
+            open++;
+
+        r = row - dr[i];
+        c = col - dc[i];
+
+        while (r >= 0 && r < SIZE &&
+               c >= 0 && c < SIZE &&
+               board[r][c] == player)
+        {
+            count++;
+            r -= dr[i];
+            c -= dc[i];
+        }
+
+        if (r >= 0 && r < SIZE &&
+            c >= 0 && c < SIZE &&
+            board[r][c] == 0)
+            open++;
+
+        if (count >= 5)
+            score += 100000;
+        else if (count == 4 && open == 2)
+            score += 10000;
+        else if (count == 4 && open == 1)
+            score += 1000;
+        else if (count == 3 && open == 2)
+            score += 500;
+        else if (count == 3 && open == 1)
+            score += 100;
+        else if (count == 2 && open == 2)
+            score += 50;
+        else if (count == 2 && open == 1)
+            score += 10;
+    }
+
+    return score;
+}
 // 컴퓨터 AI 착수
-void computerMove(int *row, int *col)
+// 난이도별 컴퓨터 착수
+void computerMove(int *row, int *col, int difficulty)
 {
     int i, j;
     int score;
     int bestScore = -1;
+    int empty = 0;
 
     *row = -1;
     *col = -1;
 
-    // 1. 컴퓨터가 승리할 수 있는 위치 탐색
+    // EASY: 무작위 위치 선택
+    if (difficulty == 1)
+    {
+        for (i = 0; i < SIZE; i++)
+        {
+            for (j = 0; j < SIZE; j++)
+            {
+                if (board[i][j] == 0)
+                {
+                    empty++;
+
+                    if (rand() % empty == 0)
+                    {
+                        *row = i;
+                        *col = j;
+                    }
+                }
+            }
+        }
+
+        return;
+    }
+
+    // 컴퓨터가 즉시 승리할 위치 탐색
     for (i = 0; i < SIZE; i++)
     {
         for (j = 0; j < SIZE; j++)
@@ -162,7 +254,7 @@ void computerMove(int *row, int *col)
         }
     }
 
-    // 2. 상대방의 승리 위치 방어
+    // 상대방의 승리 방어
     for (i = 0; i < SIZE; i++)
     {
         for (j = 0; j < SIZE; j++)
@@ -184,14 +276,22 @@ void computerMove(int *row, int *col)
         }
     }
 
-    // 3. 가장 높은 점수의 위치 선택
+    // 난이도별 점수 계산
     for (i = 0; i < SIZE; i++)
     {
         for (j = 0; j < SIZE; j++)
         {
             if (board[i][j] == 0)
             {
+                // NORMAL
                 score = evaluateMove(i, j);
+
+                // HARD
+                if (difficulty == 3)
+                {
+                    score += patternScore(i, j, 2);
+                    score += patternScore(i, j, 1) * 2;
+                }
 
                 if (score > bestScore)
                 {
@@ -206,10 +306,13 @@ void computerMove(int *row, int *col)
 
 int main(void)
 {
-    int row, col;
-    int turn = 1;
-    int mode;
-    int ch;
+  int row, col;
+int turn = 1;
+int mode;
+int ch;
+int difficulty = 2;
+
+srand((unsigned int)time(NULL));
 
     printf("========================\n");
     printf("     AI GOMOKU GAME\n");
@@ -235,6 +338,24 @@ int main(void)
         return 0;
     }
 
+    // AI 난이도 선택
+if (mode == 2)
+{
+    printf("\n========================\n");
+    printf("Select AI Difficulty\n");
+    printf("1. EASY\n");
+    printf("2. NORMAL\n");
+    printf("3. HARD\n");
+    printf("========================\n");
+    printf("Difficulty : ");
+
+    if (scanf("%d", &difficulty) != 1 ||
+        difficulty < 1 || difficulty > 3)
+    {
+        printf("Invalid difficulty!\n");
+        return 0;
+    }
+}
     while (1)
     {
         printBoard();
@@ -242,7 +363,7 @@ int main(void)
         // 컴퓨터 차례
         if (mode == 2 && turn == 2)
         {
-            computerMove(&row, &col);
+            computerMove(&row, &col, difficulty);
 
             if (row == -1 || col == -1)
             {
