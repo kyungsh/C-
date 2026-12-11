@@ -303,7 +303,72 @@ void computerMove(int *row, int *col, int difficulty)
         }
     }
 }
+// 게임 결과 저장 함수
+void saveResult(int mode, int difficulty, int winner)
+{
+    FILE *fp;
 
+    fp = fopen("results.txt", "a");
+
+    if (fp == NULL)
+    {
+        printf("Failed to save result!\n");
+        return;
+    }
+
+    if (mode == 1)
+        fprintf(fp, "Player vs Player | ");
+    else
+    {
+        fprintf(fp, "Player vs Computer | ");
+
+        if (difficulty == 1)
+            fprintf(fp, "EASY | ");
+        else if (difficulty == 2)
+            fprintf(fp, "NORMAL | ");
+        else
+            fprintf(fp, "HARD | ");
+    }
+
+    if (winner == 0)
+        fprintf(fp, "Draw\n");
+    else if (winner == 1)
+        fprintf(fp, "Black(X) Wins\n");
+    else if (mode == 2)
+        fprintf(fp, "Computer(O) Wins\n");
+    else
+        fprintf(fp, "White(O) Wins\n");
+
+    fclose(fp);
+
+    printf("Game result saved!\n");
+}
+
+// 게임 전적 조회 함수
+void showResults(void)
+{
+    FILE *fp;
+    char line[200];
+
+    fp = fopen("results.txt", "r");
+
+    printf("\n===== GAME HISTORY =====\n");
+
+    if (fp == NULL)
+    {
+        printf("No game history available.\n");
+        return;
+    }
+
+    while (fgets(line, sizeof(line), fp) != NULL)
+    {
+        printf("%s", line);
+    }
+
+    fclose(fp);
+
+    printf("========================\n");
+}
 int main(void)
 {
   int row, col;
@@ -325,6 +390,7 @@ srand((unsigned int)time(NULL));
     printf("1. Player vs Player\n");
     printf("2. Player vs Computer\n");
     printf("3. Exit\n");
+    printf("4. Game History\n");
     printf("========================\n");
     printf("Select Mode : ");
 
@@ -336,7 +402,11 @@ srand((unsigned int)time(NULL));
 
     if (mode == 3)
         return 0;
-
+if (mode == 4)
+{
+    showResults();
+    return 0;
+}
     if (mode != 1 && mode != 2)
     {
         printf("Invalid mode!\n");
@@ -466,27 +536,34 @@ historyCol[moveCount] = col;
 
 moveCount++;
         // 승리 판정
-        if (checkWin(row, col, turn))
-        {
-            printBoard();
+if (checkWin(row, col, turn))
+{
+    printBoard();
 
-            if (turn == 1)
-                printf("Black(X) Wins!\n");
-            else if (mode == 2)
-                printf("Computer(O) Wins!\n");
-            else
-                printf("White(O) Wins!\n");
+    if (turn == 1)
+        printf("Black(X) Wins!\n");
+    else if (mode == 2)
+        printf("Computer(O) Wins!\n");
+    else
+        printf("White(O) Wins!\n");
 
-            break;
-        }
+    saveResult(mode, difficulty, turn);
+
+    break;
+}
 
         // 무승부 판정
-        if (isFull())
-        {
-            printBoard();
-            printf("Draw!\n");
-            break;
-        }
+       // 무승부 판정
+if (isFull())
+{
+    printBoard();
+
+    printf("Draw!\n");
+
+    saveResult(mode, difficulty, 0);
+
+    break;
+}
 
         // 차례 변경
         if (turn == 1)
