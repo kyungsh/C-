@@ -311,6 +311,11 @@ int turn = 1;
 int mode;
 int ch;
 int difficulty = 2;
+// 착수 기록 저장 배열
+int historyRow[SIZE * SIZE];
+int historyCol[SIZE * SIZE];
+int moveCount = 0;
+int undoCount;
 
 srand((unsigned int)time(NULL));
 
@@ -356,6 +361,11 @@ if (mode == 2)
         return 0;
     }
 }
+printf("\n===== GAME CONTROLS =====\n");
+printf("1~15 : Place a stone\n");
+printf("-1 -1 : Undo\n");
+printf("0 0 : Exit\n");
+printf("=========================\n");
     while (1)
     {
         printBoard();
@@ -398,6 +408,38 @@ if (mode == 2)
 
             if (row == 0 && col == 0)
                 break;
+            // 무르기 기능
+if (row == -1 && col == -1)
+{
+    if (mode == 2)
+        undoCount = 2;
+    else
+        undoCount = 1;
+
+    if (moveCount < undoCount)
+    {
+        printf("Cannot undo!\n");
+        continue;
+    }
+
+    while (undoCount > 0)
+    {
+        moveCount--;
+
+        board[historyRow[moveCount]]
+             [historyCol[moveCount]] = 0;
+
+        undoCount--;
+    }
+
+    // 2인 대전에서는 이전 플레이어 차례로 변경
+    if (mode == 1)
+        turn = 3 - turn;
+
+    printf("Undo successful!\n");
+
+    continue;
+}
 
             if (row < 1 || row > SIZE ||
                 col < 1 || col > SIZE)
@@ -418,7 +460,11 @@ if (mode == 2)
 
         // 오목돌 놓기
         board[row][col] = turn;
+// 착수한 좌표를 기록
+historyRow[moveCount] = row;
+historyCol[moveCount] = col;
 
+moveCount++;
         // 승리 판정
         if (checkWin(row, col, turn))
         {
