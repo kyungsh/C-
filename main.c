@@ -34,6 +34,53 @@ void printBoard(void)
     }
 }
 
+// 오목 승리 판정 함수
+int checkWin(int row, int col, int turn)
+{
+    int dr[4] = {0, 1, 1, 1};
+    int dc[4] = {1, 0, 1, -1};
+
+    int i, r, c, count;
+
+    for (i = 0; i < 4; i++)
+    {
+        count = 1;
+
+        // 정방향 탐색
+        r = row + dr[i];
+        c = col + dc[i];
+
+        while (r >= 0 && r < SIZE &&
+               c >= 0 && c < SIZE &&
+               board[r][c] == turn)
+        {
+            count++;
+
+            r += dr[i];
+            c += dc[i];
+        }
+
+        // 반대 방향 탐색
+        r = row - dr[i];
+        c = col - dc[i];
+
+        while (r >= 0 && r < SIZE &&
+               c >= 0 && c < SIZE &&
+               board[r][c] == turn)
+        {
+            count++;
+
+            r -= dr[i];
+            c -= dc[i];
+        }
+
+        if (count >= 5)
+            return 1;
+    }
+
+    return 0;
+}
+
 int main(void)
 {
     int row, col;
@@ -63,7 +110,7 @@ int main(void)
             continue;
         }
 
-        // 0 0 입력 시 게임 종료
+        // 게임 종료
         if (row == 0 && col == 0)
             break;
 
@@ -75,11 +122,10 @@ int main(void)
             continue;
         }
 
-        // 배열 인덱스로 변환
         row--;
         col--;
 
-        // 이미 돌이 놓여 있는지 검사
+        // 중복 착수 검사
         if (board[row][col] != 0)
         {
             printf("Already occupied!\n");
@@ -89,7 +135,20 @@ int main(void)
         // 오목돌 놓기
         board[row][col] = turn;
 
-        // 흑돌과 백돌 순서 변경
+        // 승리 판정
+        if (checkWin(row, col, turn))
+        {
+            printBoard();
+
+            if (turn == 1)
+                printf("Black(X) Wins!\n");
+            else
+                printf("White(O) Wins!\n");
+
+            break;
+        }
+
+        // 차례 변경
         if (turn == 1)
             turn = 2;
         else
